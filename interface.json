@@ -1,0 +1,38 @@
+{
+  "interface_version": 2,
+  "name": "imys-maa",
+  "label": "爱丽丝主线自动化",
+  "version": "0.1.0",
+  "description": "《あいりすミスティリア！R》主线三难度自动化（MaaFramework / Win32）",
+  "controller": [
+    {
+      "name": "桌面端",
+      "label": "桌面端（Win32）",
+      "type": "Win32",
+      "display_short_side": 720,
+      "win32": {
+        "class_regex": "UnityWndClass",
+        "window_regex": "あいりすミスティリア",
+        "screencap": "Background",
+        "mouse": "Seize",
+        "keyboard": "Seize"
+      }
+    }
+  ],
+  "resource": [
+    {
+      "name": "默认",
+      "label": "默认资源",
+      "path": ["assets/resource"]
+    }
+  ],
+  "task": [
+    {
+      "name": "主线自动化",
+      "label": "主线自动化",
+      "entry": "Main",
+      "default_check": true,
+      "description": "从当前画面开始，顺着三难度打完当前主线章节，全 CLEAR 后自动进下一章。"
+    }
+  ]
+}

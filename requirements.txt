@@ -1,0 +1,4 @@
+MaaFw==6.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+StrEnum==0.5.0

@@ -1,0 +1,14 @@
+# local dependencies / virtualenv
+pydeps/
+.venv/
+__pycache__/
+*.pyc
+
+# scratch and runtime output
+.tmp/
+logs/
+ref/captures/
+
+# raw screenshots stay local; normalized 720p references are kept for tests
+ref/original/
+ref/batch*/original/
