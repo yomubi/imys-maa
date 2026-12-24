@@ -2,21 +2,33 @@
 
 本项目是针对《爱丽丝圣礼》的自动化项目。
 
-目前已实现主线自动化功能，并通过连续运行四小时的测试。其他功能将视情况逐步更新。
+目前已实现主线自动化功能，并通过连续运行四小时的测试。
 
+即将更新：
+- 日常自动化
+- 冒険イベント（冒险活动）
+- レイドイベント（Raid 活动 / 讨伐战）
+- 追想クエスト（追想任务 / 追想关卡）
+
+其他功能将视情况逐步更新。
 
 ---
 
 This is an automation project for *Iris Mysteria*.
 
-Main story automation has been implemented and successfully tested in a continuous four-hour run. Additional features may be added over time.
+Main story automation has been implemented and successfully tested in a continuous four-hour run.
+
+Planned features:
+- Daily task automation
+- 冒険イベント (Adventure Events)
+- レイドイベント (Raid Events)
+- 追想クエスト (Reminiscence Quests)
+
+Additional features may be added over time.
 
 ---
 
 [下载 / Download](https://github.com/yomubi/imys-maa/releases/latest)
-
-
-
 
 ## 声明 / Disclaimer
 
