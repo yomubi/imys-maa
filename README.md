@@ -1,10 +1,18 @@
-# Iris Mysteria Automation / 爱丽丝圣礼自动项目
+# 爱丽丝圣礼自动项目 / iIris Mysteria Automaton
 
-Automation project for Iris Mysteria. Main-story automation is implemented and has been tested in a four-hour run. Other features are added as time permits.
+本项目是针对《爱丽丝圣礼》的自动化项目。
 
-本项目是爱丽丝圣礼自动项目。目前实现自动主线，已测试连续运行四小时主线。其他功能随缘更新。
+目前已实现主线自动化功能，并通过连续运行四小时的测试。其他功能将视情况逐步更新。
 
-[Download / 下载](https://github.com/yomubi/imys-maa/releases/latest)
+---
+
+This is an automation project for *Iris Mysteria*.
+
+Main story automation has been implemented and successfully tested in a continuous four-hour run. Additional features may be added over time.
+
+---
+
+[下载 / Download](https://github.com/yomubi/imys-maa/releases/latest)
 
 ## 声明
 
