@@ -3,19 +3,22 @@
   "$notes": [
     "All ROIs/templates use 1280x720 (16:9, short side 720) client screenshots.",
     "MASTER is the polling list. Node-specific next lists drop the just-clicked node where re-clicking would toggle/loop.",
-    "Quest select flow uses QUESt_start_text plus the top episode row's CLEAR badge: QUEST_SELECT -> [TOP_CLEARED, PICK_EPISODE]. An episode is cleared only when episode_clear is visible on the top row; otherwise PICK_EPISODE (episode_clear inverse=true) clicks the first episode row, even when no NEW badge is shown.",
-    "When the top row is CLEAR: TO_HARD (ノーマル selected) -> TO_EX (ハード selected) -> NEXT_CHAPTER (EXハード selected). NEXT_CHAPTER clicks the chapter-title right arrow and waits for the new chapter's ノーマル selected tab (NORMAL_READY), then picks its first uncleared episode.",
-    "The inverse PICK_EPISODE node is only in QUEST_SELECT.next / NORMAL_READY.next; it is never in MASTER or AFTER_START, so story/battle/loading frames cannot reach it.",
+    "Quest select flow: QUEST_SELECT (quest_start_text) -> [ON_NORMAL_TAB, ON_HARD_TAB, ON_EX_TAB]. Each ON_*_TAB -> [*_DONE, PICK_EPISODE]: episode_clear positive on the top row routes to the next difficulty; episode_clear inverse (PICK_EPISODE) clicks the first episode row even when no NEW badge is shown.",
+    "Top-row CLEAR routes: NORMAL_DONE -> [TO_HARD, GO_EX_FROM_NORMAL, STOP_DIFFICULTY_DONE]; HARD_DONE -> [TO_EX, STOP_DIFFICULTY_DONE]; EX_DONE -> [NEXT_CHAPTER, STOP_DIFFICULTY_DONE]. NEXT_CHAPTER clicks the chapter-title arrow and waits for the new chapter's ON_NORMAL_TAB.",
+    "GUI difficulty switches (interface.json options 普通难度/困难难度/超困难难度, all default Yes) override ON_*_TAB.next, TO_HARD/TO_EX/GO_EX_FROM_NORMAL/NEXT_CHAPTER.enabled and EX_DONE.next. Turning an unselected difficulty off stops the task with STOP_DIFFICULTY_DONE, never plays it.",
+    "The inverse PICK_EPISODE node is only in ON_*_TAB.next; it is never in MASTER or AFTER_START, so story/battle/loading frames cannot reach it.",
     "If 開始 is missed, AFTER_START (post-start states first) ends with QUEST_SELECT: quest screen still visible -> PICK_EPISODE clicks the first episode row again -> START_QUEST again.",
     "Player level-up popup (冥王LvUP！) uses PLAYER_LEVEL_UP_CLOSE; skill/level-up full-screen interstitials tap the centre.",
+    "Batch 13: BOND_UP_CLOSE dismisses the 関係値上昇 popup with its brown 閉じる; BP_RECOVERED_CLOSE dismisses the information-only 'BPが回復しました' notice (before BP_RECOVERY_USE and all RESULT_* nodes); STORY_SINGLE_CHOICE / STORY_DOUBLE_CHOICE click the brown choice banner before STORY_SCAN (Scan stays visible on choice screens).",
     "CHAPTER_10 is still the bootstrap card from the chapter-select screen; cleared chapters advance via NEXT_CHAPTER.",
     "Battle: オート is passive; セミオート/手動/コマンド click the top-left mode pill and re-evaluate (single button cycles modes, per user).",
     "Battle defeat: click 再挑戦 (no BP consumed on defeat).",
     "New result report: 次のクエスト (RESULT_NEXT_QUEST) is checked after SORTIE so the 出撃確認 popup wins on 续关画面. Final result without 次のクエスト: RESULT_QUEST_SELECT clicks クエスト選択.",
     "All Click nodes use fixed target rects inside the real button (not target=True random points).",
+    "Every Click/StopTask node has focus {Node.Action.Succeeded: text}; MFAAvalonia's log panel shows these readable click/stop lines. interface.json BP options also override BP_RECOVERY_USE.focus to match the selected item.",
     "SHOP_LIMITED_CLOSE dismisses the chapter-clear limited-shop popup via its brown 閉じる button (not ショップへ).",
     "LEVEL_UP_CONTINUE advances the full-screen 冥王スキルLvUP interstitial by tapping the centre; it may repeat for multiple pages.",
-    "BP_RECOVERY_USE: when BP is empty, use exactly one BP回復薬 via the LOWER green 使用 button (never the upper フレアライト). AFTER_BP_USE drops BP_RECOVERY_USE from its own next list so a lingering popup cannot consume a second bottle.",
+    "BP_RECOVERY_USE: base uses the LOWER green 使用 button (BP回复药 ×1). GUI option BP恢复使用 overrides BP_RECOVERY_USE to フレアライト（耀光石，每次100，upper button target）or 不使用→StopTask. AFTER_BP_USE drops BP_RECOVERY_USE from its own next list so a lingering popup cannot consume a second one.",
     "Cleared/read story: ignore Skip; STORY_SCAN handles both first-time and already-read dialogue screens.",
     "Startup / error recovery: LOAD_ERROR_RETRY clicks the left brown 再読み込み (retry) on 読み込みエラー; DOWNLOAD_ERROR_CONFIRM clicks 確認 on ダウンロードエラー; EXIT_CANCEL answers いいえ on the ゲームを終了します。 dialog; FIRST_LAUNCH_CONFIRM clicks the bottom green 確認 keeping default audio settings; TITLE_START recognizes the clean title logo and clicks the bottom-centre ゲームスタート area.",
     "COMM_ERROR_CONFIRM clicks the green 確認 button on the 通信エラー (通信がタイムアウトしました) dialog; it is checked before TITLE_START and all result-screen nodes because those buttons may still be visible behind the dialog.",
@@ -37,7 +40,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -49,6 +54,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -79,6 +86,9 @@
       48,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「再読み込み（读取错误：重试）」"
+    },
     "post_delay": 3000,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -90,7 +100,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -102,6 +114,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -132,6 +146,9 @@
       40,
       18
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「リトライ（连接错误：重试）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -143,7 +160,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -155,6 +174,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -185,6 +206,9 @@
       48,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「確認（下载错误：返回标题）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -196,7 +220,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -208,6 +234,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -238,6 +266,9 @@
       48,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「いいえ（取消退出游戏）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -249,7 +280,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -261,6 +294,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -291,6 +326,9 @@
       48,
       22
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「確認（首次启动：保留默认音量）」"
+    },
     "post_delay": 1000,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -302,7 +340,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -314,6 +354,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -344,6 +386,9 @@
       48,
       22
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「確認（通信错误）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -355,7 +400,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -367,6 +414,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -402,7 +451,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -414,6 +465,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -444,6 +497,9 @@
       40,
       40
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「轻点画面（跳过标题待机动画）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -455,7 +511,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -467,6 +525,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -497,6 +557,9 @@
       80,
       28
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「ゲームスタート（进入游戏）」"
+    },
     "post_delay": 1500,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -508,7 +571,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -520,6 +585,68 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
+      "STORY_SCAN",
+      "HOME_SORTIE",
+      "MAIN_STORY",
+      "CHAPTER_10",
+      "QUEST_SELECT",
+      "BATTLE_MODE_AUTO",
+      "BATTLE_MODE_SEMI",
+      "BATTLE_MODE_MANUAL",
+      "BATTLE_MODE_COMMAND"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "BOND_UP_CLOSE": {
+    "recognition": "TemplateMatch",
+    "template": "template/bond_up_title.png",
+    "threshold": 0.85,
+    "roi": [
+      520,
+      60,
+      260,
+      80
+    ],
+    "action": "Click",
+    "target": [
+      600,
+      600,
+      48,
+      20
+    ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「閉じる（关闭関係値上昇）」"
+    },
+    "post_delay": 700,
+    "next": [
+      "LOAD_ERROR_RETRY",
+      "CONNECTION_ERROR_RETRY",
+      "DOWNLOAD_ERROR_CONFIRM",
+      "EXIT_CANCEL",
+      "FIRST_LAUNCH_CONFIRM",
+      "COMM_ERROR_CONFIRM",
+      "COMMUNICATING_WAIT",
+      "TITLE_STANDBY_TAP",
+      "TITLE_START",
+      "BOND_UP_CLOSE",
+      "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
+      "BP_RECOVERY_USE",
+      "SHOP_LIMITED_CLOSE",
+      "LEVEL_UP_CONTINUE",
+      "PLAYER_LEVEL_UP_CLOSE",
+      "SKILL_USES_UP_CONTINUE",
+      "RESULT_NEXT",
+      "BATTLE_FAIL_RETRY",
+      "FORMATION_CONFIRM",
+      "SORTIE",
+      "RESULT_NEXT_QUEST",
+      "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -550,6 +677,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「閉じる（关闭初回报酬）」"
+    },
     "post_delay": 700,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -561,7 +691,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -573,6 +705,68 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
+      "STORY_SCAN",
+      "HOME_SORTIE",
+      "MAIN_STORY",
+      "CHAPTER_10",
+      "QUEST_SELECT",
+      "BATTLE_MODE_AUTO",
+      "BATTLE_MODE_SEMI",
+      "BATTLE_MODE_MANUAL",
+      "BATTLE_MODE_COMMAND"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "BP_RECOVERED_CLOSE": {
+    "recognition": "TemplateMatch",
+    "template": "template/bp_recovered_text.png",
+    "threshold": 0.85,
+    "roi": [
+      520,
+      295,
+      260,
+      65
+    ],
+    "action": "Click",
+    "target": [
+      600,
+      482,
+      48,
+      20
+    ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「閉じる（BP回复完成提示）」"
+    },
+    "post_delay": 800,
+    "next": [
+      "LOAD_ERROR_RETRY",
+      "CONNECTION_ERROR_RETRY",
+      "DOWNLOAD_ERROR_CONFIRM",
+      "EXIT_CANCEL",
+      "FIRST_LAUNCH_CONFIRM",
+      "COMM_ERROR_CONFIRM",
+      "COMMUNICATING_WAIT",
+      "TITLE_STANDBY_TAP",
+      "TITLE_START",
+      "BOND_UP_CLOSE",
+      "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
+      "BP_RECOVERY_USE",
+      "SHOP_LIMITED_CLOSE",
+      "LEVEL_UP_CONTINUE",
+      "PLAYER_LEVEL_UP_CLOSE",
+      "SKILL_USES_UP_CONTINUE",
+      "RESULT_NEXT",
+      "BATTLE_FAIL_RETRY",
+      "FORMATION_CONFIRM",
+      "SORTIE",
+      "RESULT_NEXT_QUEST",
+      "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -603,6 +797,9 @@
       48,
       28
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「使用 BP回复药（每次1）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -614,7 +811,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
       "PLAYER_LEVEL_UP_CLOSE",
@@ -625,6 +824,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -655,6 +856,9 @@
       64,
       30
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「閉じる（关闭限定商店广告）」"
+    },
     "post_delay": 900,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -666,7 +870,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -678,6 +884,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -708,6 +916,9 @@
       80,
       48
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「轻点画面（冥王技能等级UP）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -719,7 +930,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -731,6 +944,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -761,6 +976,9 @@
       48,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「閉じる（冥王LvUP提示）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -772,7 +990,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -784,6 +1004,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -814,6 +1036,9 @@
       80,
       48
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「轻点画面（冥王技能使用次数UP）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -825,7 +1050,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -837,6 +1064,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -867,6 +1096,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「次へ（结算继续）」"
+    },
     "post_delay": 900,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -878,7 +1110,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -890,6 +1124,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -920,6 +1156,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「再挑戦（战败重试）」"
+    },
     "post_delay": 1500,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -931,7 +1170,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -943,6 +1184,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -973,6 +1216,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「決定（确认编队）」"
+    },
     "post_delay": 1000,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -984,7 +1230,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -996,6 +1244,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1026,6 +1276,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「出撃（开始关卡）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1037,7 +1290,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1049,6 +1304,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1079,6 +1336,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「次のクエスト（下一关）」"
+    },
     "post_delay": 900,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1090,7 +1350,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1102,6 +1364,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1132,6 +1396,9 @@
       40,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「クエスト選択（返回选关）」"
+    },
     "post_delay": 900,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1143,7 +1410,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1155,6 +1424,126 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
+      "STORY_SCAN",
+      "HOME_SORTIE",
+      "MAIN_STORY",
+      "CHAPTER_10",
+      "QUEST_SELECT",
+      "BATTLE_MODE_AUTO",
+      "BATTLE_MODE_SEMI",
+      "BATTLE_MODE_MANUAL",
+      "BATTLE_MODE_COMMAND"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "STORY_SINGLE_CHOICE": {
+    "recognition": "TemplateMatch",
+    "template": "template/story_choice_left.png",
+    "threshold": 0.85,
+    "roi": [
+      60,
+      235,
+      300,
+      85
+    ],
+    "action": "Click",
+    "target": [
+      600,
+      264,
+      80,
+      24
+    ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「剧情单选项」"
+    },
+    "post_delay": 800,
+    "next": [
+      "LOAD_ERROR_RETRY",
+      "CONNECTION_ERROR_RETRY",
+      "DOWNLOAD_ERROR_CONFIRM",
+      "EXIT_CANCEL",
+      "FIRST_LAUNCH_CONFIRM",
+      "COMM_ERROR_CONFIRM",
+      "COMMUNICATING_WAIT",
+      "TITLE_STANDBY_TAP",
+      "TITLE_START",
+      "BOND_UP_CLOSE",
+      "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
+      "BP_RECOVERY_USE",
+      "SHOP_LIMITED_CLOSE",
+      "LEVEL_UP_CONTINUE",
+      "PLAYER_LEVEL_UP_CLOSE",
+      "SKILL_USES_UP_CONTINUE",
+      "RESULT_NEXT",
+      "BATTLE_FAIL_RETRY",
+      "FORMATION_CONFIRM",
+      "SORTIE",
+      "RESULT_NEXT_QUEST",
+      "RESULT_QUEST_SELECT",
+      "STORY_DOUBLE_CHOICE",
+      "STORY_SCAN",
+      "HOME_SORTIE",
+      "MAIN_STORY",
+      "CHAPTER_10",
+      "QUEST_SELECT",
+      "BATTLE_MODE_AUTO",
+      "BATTLE_MODE_SEMI",
+      "BATTLE_MODE_MANUAL",
+      "BATTLE_MODE_COMMAND"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "STORY_DOUBLE_CHOICE": {
+    "recognition": "TemplateMatch",
+    "template": "template/story_choice_left.png",
+    "threshold": 0.85,
+    "roi": [
+      60,
+      175,
+      300,
+      85
+    ],
+    "action": "Click",
+    "target": [
+      600,
+      218,
+      80,
+      24
+    ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「剧情双选项（第一项）」"
+    },
+    "post_delay": 800,
+    "next": [
+      "LOAD_ERROR_RETRY",
+      "CONNECTION_ERROR_RETRY",
+      "DOWNLOAD_ERROR_CONFIRM",
+      "EXIT_CANCEL",
+      "FIRST_LAUNCH_CONFIRM",
+      "COMM_ERROR_CONFIRM",
+      "COMMUNICATING_WAIT",
+      "TITLE_STANDBY_TAP",
+      "TITLE_START",
+      "BOND_UP_CLOSE",
+      "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
+      "BP_RECOVERY_USE",
+      "SHOP_LIMITED_CLOSE",
+      "LEVEL_UP_CONTINUE",
+      "PLAYER_LEVEL_UP_CLOSE",
+      "SKILL_USES_UP_CONTINUE",
+      "RESULT_NEXT",
+      "BATTLE_FAIL_RETRY",
+      "FORMATION_CONFIRM",
+      "SORTIE",
+      "RESULT_NEXT_QUEST",
+      "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1185,6 +1574,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「Scan（快进剧情）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1196,7 +1588,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1208,6 +1602,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "HOME_SORTIE",
       "MAIN_STORY",
       "CHAPTER_10",
@@ -1237,6 +1633,9 @@
       46,
       24
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「出撃（主页入口）」"
+    },
     "post_delay": 1000,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1248,7 +1647,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1260,6 +1661,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1284,6 +1687,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「メインストーリー（主线入口）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1295,7 +1701,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1307,6 +1715,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1331,6 +1741,9 @@
       32,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「10章 果実（章节卡片）」"
+    },
     "post_delay": 800,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1342,7 +1755,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1354,6 +1769,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1380,13 +1797,71 @@
     "action": "DoNothing",
     "post_delay": 200,
     "next": [
-      "TOP_CLEARED",
+      "ON_NORMAL_TAB",
+      "ON_HARD_TAB",
+      "ON_EX_TAB"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "ON_NORMAL_TAB": {
+    "recognition": "TemplateMatch",
+    "template": "template/diff_normal_selected.png",
+    "threshold": 0.85,
+    "roi": [
+      20,
+      90,
+      450,
+      55
+    ],
+    "action": "DoNothing",
+    "post_delay": 250,
+    "next": [
+      "NORMAL_DONE",
       "PICK_EPISODE"
     ],
     "timeout": -1,
     "rate_limit": 800
   },
-  "TOP_CLEARED": {
+  "ON_HARD_TAB": {
+    "recognition": "TemplateMatch",
+    "template": "template/diff_hard_selected.png",
+    "threshold": 0.85,
+    "roi": [
+      20,
+      90,
+      450,
+      55
+    ],
+    "action": "DoNothing",
+    "post_delay": 250,
+    "next": [
+      "HARD_DONE",
+      "PICK_EPISODE"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "ON_EX_TAB": {
+    "recognition": "TemplateMatch",
+    "template": "template/diff_ex_selected.png",
+    "threshold": 0.88,
+    "roi": [
+      20,
+      90,
+      450,
+      55
+    ],
+    "action": "DoNothing",
+    "post_delay": 250,
+    "next": [
+      "EX_DONE",
+      "PICK_EPISODE"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "NORMAL_DONE": {
     "recognition": "TemplateMatch",
     "template": "template/episode_clear.png",
     "threshold": 0.85,
@@ -1400,8 +1875,46 @@
     "post_delay": 250,
     "next": [
       "TO_HARD",
+      "GO_EX_FROM_NORMAL",
+      "STOP_DIFFICULTY_DONE"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "HARD_DONE": {
+    "recognition": "TemplateMatch",
+    "template": "template/episode_clear.png",
+    "threshold": 0.85,
+    "roi": [
+      25,
+      145,
+      330,
+      100
+    ],
+    "action": "DoNothing",
+    "post_delay": 250,
+    "next": [
       "TO_EX",
-      "NEXT_CHAPTER"
+      "STOP_DIFFICULTY_DONE"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "EX_DONE": {
+    "recognition": "TemplateMatch",
+    "template": "template/episode_clear.png",
+    "threshold": 0.85,
+    "roi": [
+      25,
+      145,
+      330,
+      100
+    ],
+    "action": "DoNothing",
+    "post_delay": 250,
+    "next": [
+      "NEXT_CHAPTER",
+      "STOP_DIFFICULTY_DONE"
     ],
     "timeout": -1,
     "rate_limit": 800
@@ -1424,6 +1937,9 @@
       12,
       12
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「选择未通关的第一话」"
+    },
     "post_delay": 600,
     "next": [
       "START_QUEST",
@@ -1436,7 +1952,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1448,6 +1966,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1478,6 +1998,9 @@
       40,
       16
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换到困难难度（ハード）」"
+    },
     "post_delay": 1100,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1489,7 +2012,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1501,6 +2026,68 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
+      "STORY_SCAN",
+      "HOME_SORTIE",
+      "MAIN_STORY",
+      "CHAPTER_10",
+      "QUEST_SELECT",
+      "BATTLE_MODE_AUTO",
+      "BATTLE_MODE_SEMI",
+      "BATTLE_MODE_MANUAL",
+      "BATTLE_MODE_COMMAND"
+    ],
+    "timeout": -1,
+    "rate_limit": 800
+  },
+  "GO_EX_FROM_NORMAL": {
+    "recognition": "TemplateMatch",
+    "template": "template/diff_normal_selected.png",
+    "threshold": 0.85,
+    "roi": [
+      20,
+      90,
+      450,
+      55
+    ],
+    "action": "Click",
+    "target": [
+      350,
+      110,
+      50,
+      16
+    ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换到超困难难度（EXハード）」"
+    },
+    "post_delay": 1100,
+    "next": [
+      "LOAD_ERROR_RETRY",
+      "CONNECTION_ERROR_RETRY",
+      "DOWNLOAD_ERROR_CONFIRM",
+      "EXIT_CANCEL",
+      "FIRST_LAUNCH_CONFIRM",
+      "COMM_ERROR_CONFIRM",
+      "COMMUNICATING_WAIT",
+      "TITLE_STANDBY_TAP",
+      "TITLE_START",
+      "BOND_UP_CLOSE",
+      "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
+      "BP_RECOVERY_USE",
+      "SHOP_LIMITED_CLOSE",
+      "LEVEL_UP_CONTINUE",
+      "PLAYER_LEVEL_UP_CLOSE",
+      "SKILL_USES_UP_CONTINUE",
+      "RESULT_NEXT",
+      "BATTLE_FAIL_RETRY",
+      "FORMATION_CONFIRM",
+      "SORTIE",
+      "RESULT_NEXT_QUEST",
+      "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1531,6 +2118,9 @@
       50,
       16
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换到超困难难度（EXハード）」"
+    },
     "post_delay": 1100,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1542,7 +2132,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1554,6 +2146,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1584,6 +2178,9 @@
       24,
       18
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「開始（进入关卡）」"
+    },
     "post_delay": 1200,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1595,7 +2192,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1607,6 +2206,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1616,24 +2217,6 @@
       "BATTLE_MODE_MANUAL",
       "BATTLE_MODE_COMMAND",
       "QUEST_SELECT"
-    ],
-    "timeout": -1,
-    "rate_limit": 800
-  },
-  "NORMAL_READY": {
-    "recognition": "TemplateMatch",
-    "template": "template/diff_normal_selected.png",
-    "threshold": 0.85,
-    "roi": [
-      20,
-      90,
-      450,
-      55
-    ],
-    "action": "DoNothing",
-    "post_delay": 250,
-    "next": [
-      "PICK_EPISODE"
     ],
     "timeout": -1,
     "rate_limit": 800
@@ -1655,12 +2238,23 @@
       22,
       20
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「下一章 →」"
+    },
     "post_delay": 1200,
     "next": [
-      "NORMAL_READY"
+      "ON_NORMAL_TAB"
     ],
     "timeout": -1,
     "rate_limit": 800
+  },
+  "STOP_DIFFICULTY_DONE": {
+    "recognition": "DirectHit",
+    "action": "StopTask",
+    "post_delay": 200,
+    "focus": {
+      "Node.Action.Succeeded": "已选难度全部完成，停止任务"
+    }
   },
   "BATTLE_MODE_AUTO": {
     "recognition": "TemplateMatch",
@@ -1684,7 +2278,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1696,6 +2292,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1726,6 +2324,9 @@
       24,
       16
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换战斗模式：セミオート」"
+    },
     "post_delay": 700,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1737,7 +2338,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1749,6 +2352,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1778,6 +2383,9 @@
       24,
       16
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换战斗模式：手動」"
+    },
     "post_delay": 700,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1789,7 +2397,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1801,6 +2411,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",
@@ -1830,6 +2442,9 @@
       24,
       16
     ],
+    "focus": {
+      "Node.Action.Succeeded": "点击了「切换战斗模式：コマンド」"
+    },
     "post_delay": 700,
     "next": [
       "LOAD_ERROR_RETRY",
@@ -1841,7 +2456,9 @@
       "COMMUNICATING_WAIT",
       "TITLE_STANDBY_TAP",
       "TITLE_START",
+      "BOND_UP_CLOSE",
       "REWARD_CLOSE",
+      "BP_RECOVERED_CLOSE",
       "BP_RECOVERY_USE",
       "SHOP_LIMITED_CLOSE",
       "LEVEL_UP_CONTINUE",
@@ -1853,6 +2470,8 @@
       "SORTIE",
       "RESULT_NEXT_QUEST",
       "RESULT_QUEST_SELECT",
+      "STORY_SINGLE_CHOICE",
+      "STORY_DOUBLE_CHOICE",
       "STORY_SCAN",
       "HOME_SORTIE",
       "MAIN_STORY",

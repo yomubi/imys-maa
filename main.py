@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -45,6 +46,9 @@ from maa.define import (  # noqa: E402
 from maa.resource import Resource  # noqa: E402
 from maa.tasker import Tasker  # noqa: E402
 from maa.toolkit import Toolkit  # noqa: E402
+from maa.context import ContextEventSink  # noqa: E402
+
+from readable_log import format_action_event  # noqa: E402
 
 RESOURCE_DIR = ROOT / "assets" / "resource"
 PIPELINE_DIR = RESOURCE_DIR / "pipeline"
@@ -71,6 +75,47 @@ LOG_LEVELS = {
     "info": LoggingLevelEnum.Info,
     "debug": LoggingLevelEnum.Debug,
 }
+
+
+class ReadableLogSink(ContextEventSink):
+    """Print friendly click lines for successful actions; tiny dictionary lookup only."""
+
+    def __init__(self, file_path: Path | None = None) -> None:
+        self._lock = threading.Lock()
+        self._file = None
+        if file_path is not None:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = file_path.open("a", encoding="utf-8", buffering=1)
+
+    def close(self) -> None:
+        with self._lock:
+            if self._file is not None:
+                try:
+                    self._file.close()
+                finally:
+                    self._file = None
+
+    def on_raw_notification(self, context, msg: str, details: dict) -> None:
+        if msg != "Node.Action.Succeeded":
+            return
+        try:
+            text = format_action_event(msg, details)
+        except Exception:
+            return
+        if not text:
+            return
+        line = f"[{time.strftime('%H:%M:%S')}] {text}"
+        with self._lock:
+            try:
+                print(line, flush=True)
+            except Exception:
+                pass
+            if self._file is not None:
+                try:
+                    self._file.write(line + "\n")
+                    self._file.flush()
+                except Exception:
+                    pass
 
 
 def new_run_log_dir() -> Path:
@@ -209,6 +254,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         print("[tasker] bind/inited failed")
         return 3
 
+    readable_path = run_log_dir / "readable.log"
+    sink = ReadableLogSink(readable_path)
+    sink_id = tasker.add_context_sink(sink)
+    if sink_id is None:
+        print("[log] readable sink attach failed; continuing without click lines")
+    else:
+        print(f"[log] readable: {readable_path}")
+
     task = tasker.post_task(args.entry)
     print(f"[run] entry={args.entry} started; Ctrl+C in this window stops the task")
     try:
@@ -222,6 +275,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             ctrl.post_inactive().wait()
         except Exception:
             pass
+        sink.close()
     print(f"[run] finished; succeeded={task.succeeded}")
     return 0 if task.succeeded else 4
 

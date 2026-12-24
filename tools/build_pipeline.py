@@ -6,10 +6,15 @@ MaaFramework v1 pipeline (flat JSON).  Edit the lists/nodes here, then run:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "resource" / "pipeline" / "main_story.json"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from readable_log import NODE_LABELS  # noqa: E402
 
 # Order matters: first node whose recognition succeeds wins.
 # Screens are mutually exclusive, so the main thing is to put popups before
@@ -24,7 +29,9 @@ MASTER = [
     "COMMUNICATING_WAIT",
     "TITLE_STANDBY_TAP",
     "TITLE_START",
+    "BOND_UP_CLOSE",
     "REWARD_CLOSE",
+    "BP_RECOVERED_CLOSE",
     "BP_RECOVERY_USE",
     "SHOP_LIMITED_CLOSE",
     "LEVEL_UP_CONTINUE",
@@ -36,6 +43,8 @@ MASTER = [
     "SORTIE",
     "RESULT_NEXT_QUEST",
     "RESULT_QUEST_SELECT",
+    "STORY_SINGLE_CHOICE",
+    "STORY_DOUBLE_CHOICE",
     "STORY_SCAN",
     "HOME_SORTIE",
     "MAIN_STORY",
@@ -71,8 +80,20 @@ AFTER_BP_USE = without("BP_RECOVERY_USE")
 NODES: dict[str, dict] = {}
 
 
+def default_focus(name: str, action: str) -> str:
+    label = NODE_LABELS.get(name, name)
+    if action == "Click":
+        return f"点击了「{label}」"
+    if action == "StopTask":
+        if name == "STOP_DIFFICULTY_DONE":
+            return "已选难度全部完成，停止任务"
+        return f"停止任务：{label}"
+    return ""
+
+
 def add(name: str, *, tpl: str, threshold: float, roi=None, action: str = "Click",
-         target=True, post_delay: int = 800, nxt=None, inverse: bool = False) -> None:
+         target=True, post_delay: int = 800, nxt=None, inverse: bool = False,
+         focus: str | None = None) -> None:
     node: dict = {
         "recognition": "TemplateMatch",
         "template": f"template/{tpl}.png",
@@ -85,6 +106,13 @@ def add(name: str, *, tpl: str, threshold: float, roi=None, action: str = "Click
     node["action"] = action
     if action == "Click":
         node["target"] = target
+    # MFAAvalonia reads this custom field and prints it in its task log panel
+    # (Focus protocol: taskModel["focus"][message]).  Only emitted on success so
+    # failed recognition attempts cannot spam the log.
+    if action in ("Click", "StopTask"):
+        text = default_focus(name, action) if focus is None else focus
+        if text:
+            node["focus"] = {"Node.Action.Succeeded": text}
     node["post_delay"] = post_delay
     node["next"] = MASTER if nxt is None else nxt
     node["timeout"] = -1
@@ -139,15 +167,34 @@ add("TITLE_START", tpl="title_logo", threshold=0.85, roi=[280, 260, 720, 220],
 # Click targets are fixed points inside each real button: MaaFramework's
 # target=True picks a random point inside the matched box, which can land on
 # an ornament/edge for these ornate buttons.
+# 関係値上昇 popup on the sortie report (bond UP list).  Its bottom 閉じる
+# button is at the same place as REWARD_CLOSE, so keep this specific heading
+# check above the generic reward popup close.
+add("BOND_UP_CLOSE", tpl="bond_up_title", threshold=0.85, roi=[520, 60, 260, 80],
+    target=[600, 600, 48, 20], post_delay=700)
 add("REWARD_CLOSE", tpl="reward_close", threshold=0.85, roi=[520, 590, 260, 90],
     target=[625, 616, 32, 20], post_delay=700)
 
 # ---- BP recovery popup -------------------------------------------------------
-# When BP is empty this popup appears (no second confirmation).  User's rule
-# (2026-12-22 23:02): spend exactly one BP回復薬, never フレアライト.  The lower
-# green 使用 button is at x 890..1018, y 360..408 in 1280x720.
+# When BP is empty this popup appears (no second confirmation). The GUI option
+# "BP恢复使用" picks one of three behaviours; the base pipeline defaults to
+# BP回复药:
+#   - フレアライト（耀光石）: override target to the UPPER green 使用 button
+#     (x 891..1019, y 217..272; [930, 228, 48, 28]), 100 stones per use.
+#   - BP回复药: base target is the LOWER green 使用 button
+#     (x 890..1018, y 360..408; [930, 368, 48, 28]), 1 medicine per use.
+#   - 不使用（BP用完就停止）: override action to StopTask.
+# BP-recovered notice: same 'BP回復' heading as the use popup, but it only
+# reports 'BPが回復しました ...' with a single brown 閉じる button (over the
+# result report or the sortie confirm dialog).  Check it before RESULT_NEXT /
+# RESULT_QUEST_SELECT / RESULT_NEXT_QUEST because those buttons behind the
+# notice stay visible and match; BP_RECOVERY_USE's heading does not match this
+# notice, and this text template does not match the use popup.
+add("BP_RECOVERED_CLOSE", tpl="bp_recovered_text", threshold=0.85, roi=[520, 295, 260, 65],
+    target=[600, 482, 48, 20], post_delay=800)
 add("BP_RECOVERY_USE", tpl="bp_heading", threshold=0.85, roi=[500, 50, 300, 80],
-    target=[930, 368, 48, 28], post_delay=1200, nxt=AFTER_BP_USE)
+    target=[930, 368, 48, 28], post_delay=1200, nxt=AFTER_BP_USE,
+    focus="点击了「使用 BP回复药（每次1）」")
 
 # ---- chapter-clear / level-up promos ----------------------------------------
 # 10章 clear opens a limited-shop advert over quest select.  It has two bottom
@@ -194,6 +241,17 @@ add("RESULT_QUEST_SELECT", tpl="result_quest_select", threshold=0.86,
     roi=[930, 630, 350, 90], target=[1170, 666, 40, 20], post_delay=900)
 
 # ---- story dialogue ----------------------------------------------------------
+# Choice banners sit over the dialogue.  Scan stays visible at the bottom of
+# the choice screens, so these nodes must be checked before STORY_SCAN or the
+# bot would only keep clicking Scan.  The template is the plain left cap of the
+# brown banner (no text); one-option and two-option screens place the banners
+# at different heights, hence the two ROIs and two fixed click points.
+add("STORY_SINGLE_CHOICE", tpl="story_choice_left", threshold=0.85,
+    roi=[60, 235, 300, 85], target=[600, 264, 80, 24], post_delay=800,
+    nxt=without("STORY_SINGLE_CHOICE"))
+add("STORY_DOUBLE_CHOICE", tpl="story_choice_left", threshold=0.85,
+    roi=[60, 175, 300, 85], target=[600, 218, 80, 24], post_delay=800,
+    nxt=without("STORY_DOUBLE_CHOICE"))
 # Once Scan is clicked, omit STORY_SCAN from this node's own next list so it is
 # not toggled on/off.  Any other action node later goes back to MASTER, which
 # includes STORY_SCAN again for the next story segment.
@@ -215,27 +273,32 @@ add("CHAPTER_10", tpl="chapter_10", threshold=0.85,
 # both widths (>=0.958).
 #
 # 2026-12-23 user rule: an uncleared episode may show NEW or may show no badge
-# at all.  Only a CLEAR badge means cleared.  So the old NEW-badge picker is
-# replaced by:
-#   QUEST_SELECT (quest_start_text, DoNothing) -> next list [TOP_CLEARED, PICK_EPISODE]
-#   * TOP_CLEARED: episode_clear template on the top episode row (y 145..245).
-#     DoNothing -> [TO_HARD, TO_EX, NEXT_CHAPTER]:
-#       - ノーマル selected (diff_normal_selected) -> TO_HARD clicks ハード
-#       - ハード selected  (diff_hard_selected)    -> TO_EX clicks EXハード
-#       - EX selected (neither tab selected)     -> NEXT_CHAPTER clicks the arrow
-#   * PICK_EPISODE: episode_clear with inverse=true on the same top-row ROI.
-#     It fires when the top row is NOT cleared (with or without NEW) and clicks
-#     the first episode row -> START_QUEST -> START_QUEST.next = AFTER_START.
-# The inverse node is only reached inside QUEST_SELECT.next / NORMAL_READY.next,
-# which are entered immediately after a positive "quest select screen" match;
-# it is never placed in MASTER or AFTER_START, so story/battle/loading frames
+# at all.  Only a CLEAR badge means cleared.  So the old NEW-badge picker was
+# replaced by the top-row CLEAR check.  Now the selected tab is detected first:
+#   QUEST_SELECT (quest_start_text) -> [ON_NORMAL_TAB, ON_HARD_TAB, ON_EX_TAB]
+#   each ON_*_TAB -> [*_DONE, PICK_EPISODE]
+#     PICK_EPISODE (episode_clear inverse on the top-row ROI) clicks the first
+#     episode row -> START_QUEST -> AFTER_START.
+#     *_DONE (episode_clear positive) routes to the next selected difficulty:
+#       NORMAL_DONE -> [TO_HARD, GO_EX_FROM_NORMAL, STOP_DIFFICULTY_DONE]
+#       HARD_DONE   -> [TO_EX, STOP_DIFFICULTY_DONE]
+#       EX_DONE     -> [NEXT_CHAPTER, STOP_DIFFICULTY_DONE]
+# The inverse PICK_EPISODE is only reached inside an ON_*_TAB.next list, which
+# is entered only after QUEST_SELECT matched, so story/battle/loading frames
 # cannot reach it.
-# After clicking a tab TO_HARD/TO_EX go back to MASTER; QUEST_SELECT runs again
-# on the new difficulty and the same CLEAR check picks an uncleared episode or
-# advances to the next difficulty.
+#
+# GUI options in interface.json override these nodes when the user turns a
+# difficulty switch off:
+#   Normal=No  : ON_NORMAL_TAB.next skips normal; EX_DONE stops (no next chapter)
+#   Hard=No    : TO_HARD.enabled=false; ON_HARD_TAB.next skips hard; EX_DONE stops
+#   EX=No      : TO_EX/GO_EX_FROM_NORMAL/NEXT_CHAPTER.enabled=false;
+#                ON_EX_TAB.next stops; EX_DONE stops
+# All three switches default to Yes, so raw pipeline / CLI behaviour is the
+# same three-difficulty flow as before.
+#
 # AFTER_START lists the post-start states first and ends with QUEST_SELECT: a
 # missed 開始 click leaves the screen on quest_select -> QUEST_SELECT matches
-# at the end -> PICK_EPISODE clicks the first episode row again -> START_QUEST.
+# at the end -> dispatcher -> PICK_EPISODE again -> START_QUEST.
 # ノーマル tab rect: [33,98..156,138]; ハード tab: [163,98..290,139];
 # EXハード tab: ~[300,98..440,139]; top episode row: y 145..245.
 # Fixed rect targets are tiny boxes inside the real clickable element.
@@ -243,33 +306,49 @@ QUEST_ROI = [760, 560, 520, 160]
 DIFF_TABS_ROI = [20, 90, 450, 55]
 TOP_CLEAR_ROI = [25, 145, 330, 100]
 add("QUEST_SELECT", tpl="quest_start_text", threshold=0.85, roi=QUEST_ROI,
-    action="DoNothing", post_delay=200, nxt=["TOP_CLEARED", "PICK_EPISODE"])
-add("TOP_CLEARED", tpl="episode_clear", threshold=0.85, roi=TOP_CLEAR_ROI,
-    action="DoNothing", post_delay=250, nxt=["TO_HARD", "TO_EX", "NEXT_CHAPTER"])
+    action="DoNothing", post_delay=200, nxt=["ON_NORMAL_TAB", "ON_HARD_TAB", "ON_EX_TAB"])
+add("ON_NORMAL_TAB", tpl="diff_normal_selected", threshold=0.85, roi=DIFF_TABS_ROI,
+    action="DoNothing", post_delay=250, nxt=["NORMAL_DONE", "PICK_EPISODE"])
+add("ON_HARD_TAB", tpl="diff_hard_selected", threshold=0.85, roi=DIFF_TABS_ROI,
+    action="DoNothing", post_delay=250, nxt=["HARD_DONE", "PICK_EPISODE"])
+add("ON_EX_TAB", tpl="diff_ex_selected", threshold=0.88, roi=DIFF_TABS_ROI,
+    action="DoNothing", post_delay=250, nxt=["EX_DONE", "PICK_EPISODE"])
+add("NORMAL_DONE", tpl="episode_clear", threshold=0.85, roi=TOP_CLEAR_ROI,
+    action="DoNothing", post_delay=250, nxt=["TO_HARD", "GO_EX_FROM_NORMAL", "STOP_DIFFICULTY_DONE"])
+add("HARD_DONE", tpl="episode_clear", threshold=0.85, roi=TOP_CLEAR_ROI,
+    action="DoNothing", post_delay=250, nxt=["TO_EX", "STOP_DIFFICULTY_DONE"])
+add("EX_DONE", tpl="episode_clear", threshold=0.85, roi=TOP_CLEAR_ROI,
+    action="DoNothing", post_delay=250, nxt=["NEXT_CHAPTER", "STOP_DIFFICULTY_DONE"])
 add("PICK_EPISODE", tpl="episode_clear", threshold=0.85, roi=TOP_CLEAR_ROI,
     inverse=True, target=[190, 186, 12, 12], post_delay=600,
     nxt=["START_QUEST"] + AFTER_START)
 add("TO_HARD", tpl="diff_normal_selected", threshold=0.85, roi=DIFF_TABS_ROI,
     target=[215, 110, 40, 16], post_delay=1100)
+add("GO_EX_FROM_NORMAL", tpl="diff_normal_selected", threshold=0.85, roi=DIFF_TABS_ROI,
+    target=[350, 110, 50, 16], post_delay=1100)
 add("TO_EX", tpl="diff_hard_selected", threshold=0.85, roi=DIFF_TABS_ROI,
     target=[350, 110, 50, 16], post_delay=1100)
 # Target [930,646,24,18] is inside both the wide 開始 button (no スキップ) and
 # the narrow 開始 button (with スキップ).
 add("START_QUEST", tpl="quest_start_text", threshold=0.85, roi=QUEST_ROI,
     target=[930, 646, 24, 18], post_delay=1200, nxt=AFTER_START)
-# Only reachable from TOP_CLEARED.next when all three difficulties are CLEAR.
-# Recognized by the gold arrow to the right of the chapter title.
-# After clicking it, do NOT return to MASTER: if the old EX all-CLEAR frame
-# lingers during loading, MASTER -> QUEST_SELECT -> TOP_CLEARED -> NEXT_CHAPTER
-# would click the arrow again and could skip a chapter.  Wait for the new
-# chapter's ノーマル selected tab (NORMAL_READY) and then pick its first
-# episode (which is not cleared; NEW may or may not be shown).
-NORMAL_READY_ROI = DIFF_TABS_ROI
-add("NORMAL_READY", tpl="diff_normal_selected", threshold=0.85, roi=NORMAL_READY_ROI,
-    action="DoNothing", post_delay=250, nxt=["PICK_EPISODE"])
+# NEXT_CHAPTER is reached only from EX_DONE (all three switches on and EX top
+# row CLEAR).  Click the gold arrow to the right of the chapter title, then wait
+# for the fresh chapter's Normal tab (ON_NORMAL_TAB); the tab's own switch
+# decides whether to play or continue skipping through selected difficulties.
 add("NEXT_CHAPTER", tpl="next_chapter_btn", threshold=0.85, roi=[790, 5, 100, 70],
     target=[836, 32, 22, 20], post_delay=1200,
-    nxt=["NORMAL_READY"])
+    nxt=["ON_NORMAL_TAB"])
+# Stop the task cleanly when the selected difficulties are finished or the
+# current tab is unselected with no selected difficulty after it.  DirectHit is
+# deliberately the last item of each *_DONE / ON_*_TAB next list; disabling the
+# jump nodes through interface.json options lets this node run.
+NODES["STOP_DIFFICULTY_DONE"] = {
+    "recognition": "DirectHit",
+    "action": "StopTask",
+    "post_delay": 200,
+    "focus": {"Node.Action.Succeeded": "已选难度全部完成，停止任务"},
+}
 
 # ---- battle mode -------------------------------------------------------------
 # オート is a passive "already fine" node.  The other three modes recognize the
@@ -294,19 +373,22 @@ PIPE: dict = {
     "$notes": [
         "All ROIs/templates use 1280x720 (16:9, short side 720) client screenshots.",
         "MASTER is the polling list. Node-specific next lists drop the just-clicked node where re-clicking would toggle/loop.",
-        "Quest select flow uses QUESt_start_text plus the top episode row's CLEAR badge: QUEST_SELECT -> [TOP_CLEARED, PICK_EPISODE]. An episode is cleared only when episode_clear is visible on the top row; otherwise PICK_EPISODE (episode_clear inverse=true) clicks the first episode row, even when no NEW badge is shown.",
-        "When the top row is CLEAR: TO_HARD (ノーマル selected) -> TO_EX (ハード selected) -> NEXT_CHAPTER (EXハード selected). NEXT_CHAPTER clicks the chapter-title right arrow and waits for the new chapter's ノーマル selected tab (NORMAL_READY), then picks its first uncleared episode.",
-        "The inverse PICK_EPISODE node is only in QUEST_SELECT.next / NORMAL_READY.next; it is never in MASTER or AFTER_START, so story/battle/loading frames cannot reach it.",
+        "Quest select flow: QUEST_SELECT (quest_start_text) -> [ON_NORMAL_TAB, ON_HARD_TAB, ON_EX_TAB]. Each ON_*_TAB -> [*_DONE, PICK_EPISODE]: episode_clear positive on the top row routes to the next difficulty; episode_clear inverse (PICK_EPISODE) clicks the first episode row even when no NEW badge is shown.",
+        "Top-row CLEAR routes: NORMAL_DONE -> [TO_HARD, GO_EX_FROM_NORMAL, STOP_DIFFICULTY_DONE]; HARD_DONE -> [TO_EX, STOP_DIFFICULTY_DONE]; EX_DONE -> [NEXT_CHAPTER, STOP_DIFFICULTY_DONE]. NEXT_CHAPTER clicks the chapter-title arrow and waits for the new chapter's ON_NORMAL_TAB.",
+        "GUI difficulty switches (interface.json options 普通难度/困难难度/超困难难度, all default Yes) override ON_*_TAB.next, TO_HARD/TO_EX/GO_EX_FROM_NORMAL/NEXT_CHAPTER.enabled and EX_DONE.next. Turning an unselected difficulty off stops the task with STOP_DIFFICULTY_DONE, never plays it.",
+        "The inverse PICK_EPISODE node is only in ON_*_TAB.next; it is never in MASTER or AFTER_START, so story/battle/loading frames cannot reach it.",
         "If 開始 is missed, AFTER_START (post-start states first) ends with QUEST_SELECT: quest screen still visible -> PICK_EPISODE clicks the first episode row again -> START_QUEST again.",
         "Player level-up popup (冥王LvUP！) uses PLAYER_LEVEL_UP_CLOSE; skill/level-up full-screen interstitials tap the centre.",
+        "Batch 13: BOND_UP_CLOSE dismisses the 関係値上昇 popup with its brown 閉じる; BP_RECOVERED_CLOSE dismisses the information-only 'BPが回復しました' notice (before BP_RECOVERY_USE and all RESULT_* nodes); STORY_SINGLE_CHOICE / STORY_DOUBLE_CHOICE click the brown choice banner before STORY_SCAN (Scan stays visible on choice screens).",
         "CHAPTER_10 is still the bootstrap card from the chapter-select screen; cleared chapters advance via NEXT_CHAPTER.",
         "Battle: オート is passive; セミオート/手動/コマンド click the top-left mode pill and re-evaluate (single button cycles modes, per user).",
         "Battle defeat: click 再挑戦 (no BP consumed on defeat).",
         "New result report: 次のクエスト (RESULT_NEXT_QUEST) is checked after SORTIE so the 出撃確認 popup wins on 续关画面. Final result without 次のクエスト: RESULT_QUEST_SELECT clicks クエスト選択.",
         "All Click nodes use fixed target rects inside the real button (not target=True random points).",
+        "Every Click/StopTask node has focus {Node.Action.Succeeded: text}; MFAAvalonia's log panel shows these readable click/stop lines. interface.json BP options also override BP_RECOVERY_USE.focus to match the selected item.",
         "SHOP_LIMITED_CLOSE dismisses the chapter-clear limited-shop popup via its brown 閉じる button (not ショップへ).",
         "LEVEL_UP_CONTINUE advances the full-screen 冥王スキルLvUP interstitial by tapping the centre; it may repeat for multiple pages.",
-        "BP_RECOVERY_USE: when BP is empty, use exactly one BP回復薬 via the LOWER green 使用 button (never the upper フレアライト). AFTER_BP_USE drops BP_RECOVERY_USE from its own next list so a lingering popup cannot consume a second bottle.",
+        "BP_RECOVERY_USE: base uses the LOWER green 使用 button (BP回复药 ×1). GUI option BP恢复使用 overrides BP_RECOVERY_USE to フレアライト（耀光石，每次100，upper button target）or 不使用→StopTask. AFTER_BP_USE drops BP_RECOVERY_USE from its own next list so a lingering popup cannot consume a second one.",
         "Cleared/read story: ignore Skip; STORY_SCAN handles both first-time and already-read dialogue screens.",
         "Startup / error recovery: LOAD_ERROR_RETRY clicks the left brown 再読み込み (retry) on 読み込みエラー; DOWNLOAD_ERROR_CONFIRM clicks 確認 on ダウンロードエラー; EXIT_CANCEL answers いいえ on the ゲームを終了します。 dialog; FIRST_LAUNCH_CONFIRM clicks the bottom green 確認 keeping default audio settings; TITLE_START recognizes the clean title logo and clicks the bottom-centre ゲームスタート area.",
         "COMM_ERROR_CONFIRM clicks the green 確認 button on the 通信エラー (通信がタイムアウトしました) dialog; it is checked before TITLE_START and all result-screen nodes because those buttons may still be visible behind the dialog.",

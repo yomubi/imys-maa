@@ -4,6 +4,7 @@ Sources (1280x720, ref/*/normalized):
   batch2/normalized/quest_select.png             -> quest_start_text (compact 開始, works with and without スキップ button)
   batch7/normalized/hard_all_clear.png            -> next_chapter_btn (arrow right of the chapter title)
   batch7/normalized/result_final_no_next.png      -> result_quest_select (text-only クエスト選択)
+  batch7/normalized/ex_hard.png                   -> diff_ex_selected (upper-right pink fill of the selected EX tab)
 
 Why:
 - The old 300x68 quest_start template only matches the wide 開始 button.  When a
@@ -39,6 +40,8 @@ SOURCES = {
     # Text-only crop; also matches special_boss_result (>=0.996).  Full-button
     # crop only scored 0.762 on special boss result backgrounds.
     "result_quest_select": (NORM_B7 / "result_final_no_next.png", 1132, 664, 104, 28),
+    # EX tab background patch (no text).  Selected EX 1.000, unselected EX <= 0.795.
+    "diff_ex_selected": (NORM_B7 / "ex_hard.png", 392, 101, 36, 20),
 }
 
 

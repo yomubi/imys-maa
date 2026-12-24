@@ -1,9 +1,9 @@
 {
   "interface_version": 2,
   "name": "imys-maa",
-  "label": "爱丽丝主线自动化",
+  "label": "爱丽丝自动化",
   "version": "0.1.0",
-  "description": "《あいりすミスティリア！R》主线三难度自动化（MaaFramework / Win32）",
+  "description": "《あいりすミスティリア！R》自动化（MaaFramework / Win32）",
   "controller": [
     {
       "name": "桌面端",
@@ -26,13 +26,112 @@
       "path": ["assets/resource"]
     }
   ],
+  "option": {
+    "普通难度": {
+      "type": "switch",
+      "label": "普通难度",
+      "description": "打普通难度（ノーマル）。关闭后从困难难度开始，未勾选的难度会直接跳过。",
+      "default_case": "Yes",
+      "cases": [
+        {"name": "Yes", "label": "打"},
+        {
+          "name": "No",
+          "label": "跳过",
+          "pipeline_override": {
+            "ON_NORMAL_TAB": {"next": ["TO_HARD", "GO_EX_FROM_NORMAL", "STOP_DIFFICULTY_DONE"]},
+            "EX_DONE": {"next": ["STOP_DIFFICULTY_DONE"]}
+          }
+        }
+      ]
+    },
+    "困难难度": {
+      "type": "switch",
+      "label": "困难难度",
+      "description": "打困难难度（ハード）。关闭后普通打完直接跳超困难难度（EX ハード），未勾选的难度不会进入。",
+      "default_case": "Yes",
+      "cases": [
+        {"name": "Yes", "label": "打"},
+        {
+          "name": "No",
+          "label": "跳过",
+          "pipeline_override": {
+            "TO_HARD": {"enabled": false},
+            "ON_HARD_TAB": {"next": ["TO_EX", "STOP_DIFFICULTY_DONE"]},
+            "EX_DONE": {"next": ["STOP_DIFFICULTY_DONE"]}
+          }
+        }
+      ]
+    },
+    "超困难难度": {
+      "type": "switch",
+      "label": "超困难难度",
+      "description": "打超困难难度（EX ハード）。关闭后前面勾选的难度全 CLEAR 就停手，不进超困难难度，也不点下一章。",
+      "default_case": "Yes",
+      "cases": [
+        {"name": "Yes", "label": "打"},
+        {
+          "name": "No",
+          "label": "跳过",
+          "pipeline_override": {
+            "ON_EX_TAB": {"next": ["STOP_DIFFICULTY_DONE"]},
+            "TO_EX": {"enabled": false},
+            "GO_EX_FROM_NORMAL": {"enabled": false},
+            "NEXT_CHAPTER": {"enabled": false},
+            "EX_DONE": {"next": ["STOP_DIFFICULTY_DONE"]}
+          }
+        }
+      ]
+    },
+    "BP恢复使用": {
+      "type": "select",
+      "label": "BP恢复使用",
+      "description": "主线 BP 不足弹窗时用什么恢复：フレアライト（耀光石）每次消耗 100；BP回复药每次消耗 1；选择不使用则 BP 用完直接停止任务。",
+      "default_case": "BP回复药",
+      "cases": [
+        {
+          "name": "フレアライト（耀光石）",
+          "label": "フレアライト（耀光石，每次100）",
+          "description": "点弹窗上排绿钮，每次消耗 100 个耀光石。",
+          "pipeline_override": {
+            "BP_RECOVERY_USE": {
+              "target": [930, 228, 48, 28],
+              "focus": {"Node.Action.Succeeded": "点击了「使用 フレアライト（耀光石，每次100）」"}
+            }
+          }
+        },
+        {
+          "name": "BP回复药",
+          "label": "BP回复药（每次1）",
+          "description": "点弹窗下排绿钮，每次消耗 1 个 BP回复药。",
+          "pipeline_override": {
+            "BP_RECOVERY_USE": {
+              "target": [930, 368, 48, 28],
+              "focus": {"Node.Action.Succeeded": "点击了「使用 BP回复药（每次1）」"}
+            }
+          }
+        },
+        {
+          "name": "不使用（BP用完就停止）",
+          "label": "不使用（BP用完就停止）",
+          "description": "BP 不足弹窗时不使用任何道具，直接停止任务。",
+          "pipeline_override": {
+            "BP_RECOVERY_USE": {
+              "action": "StopTask",
+              "focus": {"Node.Action.Succeeded": "BP不足，不使用道具（停止任务）"}
+            }
+          }
+        }
+      ]
+    }
+  },
   "task": [
     {
       "name": "主线自动化",
       "label": "主线自动化",
       "entry": "Main",
       "default_check": true,
-      "description": "从当前画面开始，顺着三难度打完当前主线章节，全 CLEAR 后自动进下一章。"
+      "option": ["普通难度", "困难难度", "超困难难度", "BP恢复使用"],
+      "description": "从当前画面开始，按勾选的难度顺着当前主线章节打完，全 CLEAR 后自动进下一章；BP 不足时按选项恢复或停止。"
     }
   ]
 }

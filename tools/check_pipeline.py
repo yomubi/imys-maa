@@ -30,6 +30,7 @@ NORM_B9 = ROOT / "ref" / "batch9" / "normalized"
 NORM_B10 = ROOT / "ref" / "batch10" / "normalized"
 NORM_B11 = ROOT / "ref" / "batch11" / "normalized"
 NORM_B12 = ROOT / "ref" / "batch12" / "normalized"
+NORM_B13 = ROOT / "ref" / "batch13" / "normalized"
 
 
 def load(path: Path, flags=cv2.IMREAD_COLOR):
@@ -79,6 +80,7 @@ def main() -> int:
         + sorted(NORM_B10.glob("*.png"))
         + sorted(NORM_B11.glob("*.png"))
         + sorted(NORM_B12.glob("*.png"))
+        + sorted(NORM_B13.glob("*.png"))
     )
     for ref in refs:
         img = load(ref)
