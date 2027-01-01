@@ -1,8 +1,10 @@
-# 爱丽丝圣礼自动项目 / iIris Mysteria Automaton
+# 爱丽丝圣礼自动项目 / Iris Mysteria Automaton
 
 本项目是针对《爱丽丝圣礼》的自动化项目。
 
 目前已实现主线自动化功能，并通过连续运行四小时的测试。
+
+> **说明**：由于作者只有一个游戏账号，日常和活动等相关功能受限于次数，只能测试一次，因此开发与更新进度会比较缓慢，感谢理解。
 
 即将更新：
 - 日常自动化
@@ -17,6 +19,8 @@
 This is an automation project for *Iris Mysteria*.
 
 Main story automation has been implemented and successfully tested in a continuous four-hour run.
+
+> **Note**: Since I only have a single game account, features like daily tasks and events can only be tested once per cycle. As a result, development and updates will be relatively slow. Thank you for your understanding.
 
 Planned features:
 - Daily task automation
